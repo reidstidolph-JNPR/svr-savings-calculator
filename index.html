@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVR Bandwidth Savings Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans leading-relaxed">
+
+    <div class="max-w-4xl mx-auto py-12 px-4">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-extrabold text-blue-900 mb-2">Secure Vector Routing (SVR)</h1>
+            <p class="text-lg text-slate-600">Bandwidth Savings & ROI Calculator</p>
+            <div class="mt-4 inline-block px-4 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">
+                Tunnel-Free vs. Traditional Overlays
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- Inputs Column -->
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-sliders-h mr-3 text-blue-600"></i> Traffic Parameters
+                </h2>
+
+                <div class="space-y-6">
+                    <!-- Average Bandwidth -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Average Bandwidth (Mbps)</label>
+                        <input type="number" id="bandwidth" value="100" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition" oninput="calculate()">
+                    </div>
+
+                    <!-- Avg Packet Size -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1 flex justify-between">
+                            Average Packet Size (Bytes)
+                            <span id="pktHint" class="text-xs text-blue-500 font-normal">IMIX / Web (350B)</span>
+                        </label>
+                        <input type="range" id="pktSize" min="64" max="1460" value="350" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600" oninput="calculate()">
+                        <div class="flex justify-between text-xs text-slate-400 mt-2">
+                            <span>VoIP (64B)</span>
+                            <span id="pktValueDisplay" class="font-bold text-slate-700">350 Bytes</span>
+                            <span>Standard Data (1460B)</span>
+                        </div>
+                    </div>
+
+                    <!-- Tunnel Type -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Comparison Tunnel Mechanism</label>
+                        <select id="tunnelType" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white" onchange="calculate()">
+                            <option value="50">IPsec - ESP (50 Bytes)</option>
+                            <option value="74" selected>IPsec + GRE (74 Bytes)</option>
+                            <option value="50">VXLAN (50 Bytes)</option>
+                        </select>
+                    </div>
+
+                    <!-- Cloud Egress Cost -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Cloud Egress Cost ($ per GB)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-2 text-slate-400">$</span>
+                            <input type="number" id="egressCost" value="0.09" step="0.01" class="w-full pl-8 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" oninput="calculate()">
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">AWS/Azure avg: $0.09</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Column -->
+            <div class="space-y-6">
+                <!-- Percentage Card -->
+                <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-8 rounded-2xl shadow-lg text-white">
+                    <h3 class="text-blue-100 text-sm font-semibold uppercase tracking-wider mb-2">Total Bandwidth Saved</h3>
+                    <div class="flex items-baseline">
+                        <span id="savingsPct" class="text-6xl font-black">--</span>
+                        <span class="text-2xl font-bold ml-1">%</span>
+                    </div>
+                    <p class="mt-4 text-blue-100 text-sm italic">
+                        By removing tunnel headers, SVR recovers the throughput currently wasted on protocol overhead.
+                    </p>
+                </div>
+
+                <!-- Annual Data Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-slate-500 text-sm font-medium">Annual Data Saved</h3>
+                            <div class="text-2xl font-bold text-slate-800"><span id="annualData">0.00</span> TB</div>
+                        </div>
+                        <div class="bg-green-100 p-3 rounded-full">
+                            <i class="fas fa-database text-green-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-slate-500 text-sm font-medium">Annual Cost Savings</h3>
+                            <div class="text-3xl font-black text-slate-800">$<span id="annualCost">0.00</span></div>
+                        </div>
+                        <div class="bg-amber-100 p-3 rounded-full">
+                            <i class="fas fa-dollar-sign text-amber-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explainer -->
+        <div class="mt-12 text-slate-500 text-sm bg-white p-6 rounded-xl border border-dashed border-slate-300">
+            <h4 class="font-bold text-slate-700 mb-2 uppercase text-xs tracking-widest">The SVR Advantage</h4>
+            <p>Traditional SD-WAN solutions add fixed headers to <strong>every packet</strong>. For standard IMIX traffic (avg 350B), headers can consume over 15% of your total bandwidth. Juniper SVR (Secure Vector Routing) is "tunnel-free" because it uses metadata only on the first packet of a session. Subsequent packets carry <strong>zero</strong> additional overhead.</p>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // Inputs
+            const bandwidth = parseFloat(document.getElementById('bandwidth').value) || 0;
+            const pktSize = parseInt(document.getElementById('pktSize').value);
+            const tunnelOverhead = parseInt(document.getElementById('tunnelType').value);
+            const egressCost = parseFloat(document.getElementById('egressCost').value) || 0;
+
+            // UI Update
+            document.getElementById('pktValueDisplay').innerText = pktSize + ' Bytes';
+            
+            // Dynamic Label for Packet Size
+            let hint = "Standard Data";
+            if (pktSize < 100) hint = "VoIP / Small Control Traffic";
+            else if (pktSize < 450) hint = "IMIX / Web Traffic";
+            else if (pktSize > 1000) hint = "Large File Transfers (MTU)";
+            document.getElementById('pktHint').innerText = hint;
+
+            // 1. Percentage Savings logic
+            // Savings = (Overhead) / (Payload + Overhead)
+            const savingsPct = (tunnelOverhead / (pktSize + tunnelOverhead)) * 100;
+
+            // 2. Data Saved per Year
+            const secondsInYear = 365 * 24 * 60 * 60;
+            
+            // PPS = Bandwidth (bps) / (Full Packet Size in bits)
+            const pps = (bandwidth * 1000000) / ((pktSize + tunnelOverhead) * 8);
+            
+            // Annual overhead = pps * overhead_bytes * seconds_in_year
+            const annualOverheadBytes = pps * tunnelOverhead * secondsInYear;
+            const annualOverheadGB = annualOverheadBytes / (1024 * 1024 * 1024);
+            const annualOverheadTB = annualOverheadGB / 1024;
+
+            // 3. Cost Savings
+            const annualCostSaved = annualOverheadGB * egressCost;
+
+            // Update UI
+            document.getElementById('savingsPct').innerText = savingsPct.toFixed(1);
+            
+            if (annualOverheadTB >= 1) {
+                document.getElementById('annualData').innerText = annualOverheadTB.toFixed(2);
+                document.querySelector('#annualData').parentElement.innerHTML = '<span id="annualData">' + annualOverheadTB.toFixed(2) + '</span> TB';
+            } else {
+                document.getElementById('annualData').innerText = annualOverheadGB.toFixed(0);
+                document.querySelector('#annualData').parentElement.innerHTML = '<span id="annualData">' + annualOverheadGB.toFixed(0) + '</span> GB';
+            }
+
+            document.getElementById('annualCost').innerText = annualCostSaved.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // Run on load
+        calculate();
+    </script>
+</body>
+</html>
